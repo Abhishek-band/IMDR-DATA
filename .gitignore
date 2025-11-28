@@ -37,3 +37,6 @@ imdr-nexus/node_modules
 # Vercel
 .vercel
 
+# Cloned repositories
+cloned-repos/
+
