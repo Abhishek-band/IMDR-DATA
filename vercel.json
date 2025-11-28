@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd imdr-nexus && npm install && npm run build",
+  "outputDirectory": "imdr-nexus/dist",
+  "framework": "vite",
+  "installCommand": "cd imdr-nexus && npm install"
+}
+
