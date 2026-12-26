@@ -1,52 +1,47 @@
+import { FormEvent, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Lightbulb, Send, Sparkles } from "lucide-react";
+import { Lightbulb, Send, Sparkles, Loader2 } from "lucide-react";
+import { askNexus } from "@/lib/nexusApi";
 
 export const AICoPilot = () => {
+  const [prompt, setPrompt] = useState("");
+  const [answer, setAnswer] = useState("Ask for a framework, clarify an assumption, or request feedback on your case recommendation. AI guidance will appear here.");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!prompt.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await askNexus(prompt.trim(), [], "casecracker");
+      setAnswer(result);
+      setPrompt("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to contact AI service.");
+    } finally { setBusy(false); }
+  };
+
   return (
     <div className="border-t border-border bg-card/50 backdrop-blur-sm">
-      {/* AI Hint Bubble */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="px-8 py-4 border-b border-border"
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="px-8 py-4 border-b border-border">
         <div className="flex items-start gap-3 bg-primary/10 rounded-lg p-4 border border-primary/20">
           <Lightbulb className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-foreground mb-1">💡 AI Hint</p>
-            <p className="text-sm text-foreground/90 leading-relaxed">
-              Consider using the <span className="font-semibold text-primary">PESTLE framework</span> to 
-              analyze regulatory challenges in Tier-3 cities first. This will help you identify 
-              potential barriers to entry.
-            </p>
-          </div>
+          <div className="flex-1 min-w-0"><p className="text-sm font-medium mb-1">AI Case Coach</p><p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{answer}</p>{error && <p role="alert" className="text-xs text-destructive mt-2">{error}</p>}</div>
         </div>
       </motion.div>
-
-      {/* Chat Input */}
-      <div className="px-8 py-4">
+      <form onSubmit={submit} className="px-8 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 flex-1">
-            <Sparkles className="w-5 h-5 text-primary" />
-            <Input
-              placeholder="Ask the AI for guidance or hints..."
-              className="flex-1 border-border focus-visible:ring-primary"
-            />
-          </div>
-          <Button size="icon" variant="default" className="bg-primary hover:bg-primary/90">
-            <Send className="w-4 h-4" />
-          </Button>
-          <Button variant="outline" className="border-primary text-primary hover:bg-primary hover:text-primary-foreground">
-            Get Hint
-          </Button>
+          <Sparkles className="w-5 h-5 text-primary shrink-0" />
+          <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ask the AI for guidance or hints…" className="flex-1" disabled={busy} />
+          <Button type="submit" size="icon" disabled={busy || !prompt.trim()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}</Button>
+          <Button type="button" variant="outline" disabled={busy || !prompt.trim()} onClick={() => submit()}>Get Hint</Button>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          The AI can help you structure your thoughts, suggest frameworks, or provide industry insights.
-        </p>
-      </div>
+        <p className="text-xs text-muted-foreground mt-2">Connect a secure Nexus AI backend to receive case-specific guidance and industry insights.</p>
+      </form>
     </div>
   );
 };
