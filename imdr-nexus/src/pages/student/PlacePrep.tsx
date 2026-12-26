@@ -12,7 +12,6 @@ const PlacePrep = () => {
   const recognitionRef = useRef<any>(null);
   const startedAt = useRef<number>(Date.now());
   const [cameraOn, setCameraOn] = useState(false);
-  const [micOn, setMicOn] = useState(false);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState(FIRST_QUESTION);
@@ -25,6 +24,13 @@ const PlacePrep = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     recognitionRef.current?.stop?.();
   }, []);
+
+  useEffect(() => {
+    if (cameraOn && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => undefined);
+    }
+  }, [cameraOn]);
 
   const startCamera = async () => {
     setError("");
@@ -73,14 +79,13 @@ const PlacePrep = () => {
     recognition.onerror = (event: any) => setError("Speech recognition: " + (event.error || "could not continue"));
     recognition.onend = () => setListening(false);
     recognitionRef.current = recognition;
-    try { recognition.start(); setMicOn(true); setListening(true); setError(""); }
+    try { recognition.start(); setListening(true); setError(""); }
     catch { setError("Microphone could not start. Check browser microphone permissions."); }
   };
 
   const stopListening = () => {
     recognitionRef.current?.stop?.();
     setListening(false);
-    setMicOn(false);
     setAnswer((current) => current.replace(/ \[speaking:.*\]$/, ""));
   };
 
